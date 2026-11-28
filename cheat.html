@@ -249,7 +249,9 @@
       color: #ffffff;
     }
 
-    /* Status Strip */
+    /* ==========================================================================
+       3. STATUS BANNER & DISCOVERED FILE PILLS
+       ========================================================================== */
     .status-strip {
       max-width: 1520px;
       margin: 10px auto 0;
@@ -465,19 +467,19 @@
     .card-body a {
       color: #0284c7;
       text-decoration: none;
-      border-bottom: 1px dotted #0284c7;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .card-body a:hover {
-      border-bottom-style: solid;
+    .card-source-tag:hover {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
     }
 
-    .card-body blockquote {
-      border-left: 2.5px solid var(--card-accent);
-      background: #f8fafc;
-      padding: 4px 8px;
-      margin: 6px 0;
-      font-size: 0.75rem;
+    .card-body {
+      padding: 9px 11px 10px;
+      font-size: 0.79rem; /* ~12.6px dense reference typography */
       color: var(--text-secondary);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     }
@@ -731,11 +733,11 @@
     <div class="header-inner">
       <div class="brand-group">
         <h1 class="sheet-title">
-          <span id="sheetTitleText">Reference Cheatsheet</span>
+          <span id="sheetTitleText">JavaScript — Reference Sheet</span>
           <span class="badge" id="sourceBadge">GITHUB PAGES</span>
         </h1>
         <p class="sheet-subtitle" id="sheetSubtitleText">
-          Multi-column quick reference generated from GitHub Pages
+          Multi-column developer cheatsheet generated from sibling Markdown pages
         </p>
       </div>
 
@@ -781,7 +783,7 @@
        ======================================================================== -->
   <div class="status-strip">
     <div id="statusBanner" class="status-banner">
-      <span id="statusMessage">Detecting GitHub Pages repository...</span>
+      <span id="statusMessage">Discovering sibling Markdown pages...</span>
       <span id="cardCounter" style="font-weight: 600;"></span>
     </div>
     <div id="filePills" class="file-pills"></div>
@@ -795,7 +797,7 @@
 
     <div id="emptyState" class="empty-state">
       <h3 style="margin-bottom: 6px; color: var(--text-primary);">No matching cheatsheet cards</h3>
-      <p style="font-size: 0.85rem;">Try clearing your search filter or selecting a different file pill above.</p>
+      <p style="font-size: 0.85rem;">Try clearing your search filter or selecting a different page pill above.</p>
     </div>
   </main>
 
@@ -803,22 +805,9 @@
   <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
 
   <script>
-    /**
-     * ==========================================================================
-     * GITHUB PAGES CHEATSHEET ENGINE
-     * - Auto-detects GitHub Pages owner/repo/path from window.location
-     * - Queries GitHub Contents API to discover sibling .md files
-     * - Fetches each sibling's rendered GitHub Pages .html URL (e.g. /clone.html)
-     * - Extracts sections into dense Eric Matthes-inspired multi-column cards
-     * ==========================================================================
-     */
-
     (function () {
       'use strict';
 
-      /* ------------------------------------------------------------------------
-         1. APPLICATION STATE & CARD ACCENT PALETTE
-         ------------------------------------------------------------------------ */
       const CARD_THEMES = [
         'theme-blue',
         'theme-teal',
@@ -828,20 +817,6 @@
         'theme-rose'
       ];
 
-      const state = {
-        owner: '',
-        repo: '',
-        path: '',
-        pagesBaseUrl: '',
-        files: [],        // [{ mdName, htmlFile, pageUrl }]
-        cards: [],        // [{ id, title, sourceFile, pageUrl, html, searchText, theme }]
-        activeFileFilter: 'ALL',
-        searchQuery: ''
-      };
-
-      /* ------------------------------------------------------------------------
-         2. DOM REFERENCES
-         ------------------------------------------------------------------------ */
       const els = {
         sheetTitleText: document.getElementById('sheetTitleText'),
         sheetSubtitleText: document.getElementById('sheetSubtitleText'),
@@ -858,9 +833,13 @@
         toastBox: document.getElementById('toastBox')
       };
 
-      /* ------------------------------------------------------------------------
-         3. UTILITIES
-         ------------------------------------------------------------------------ */
+      const state = {
+        pages: [],
+        cards: [],
+        activeFile: 'ALL',
+        query: ''
+      };
+
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -870,296 +849,157 @@
           .replace(/'/g, '&#39;');
       }
 
-      function formatTitleFromSlug(filename) {
-        return filename
-          .replace(/\.(md|markdown|html)$/i, '')
-          .replace(/^\d+[_-]/, '')
-          .replace(/[_-]+/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase())
-          .trim();
+      function setStatus(type, msg) {
+        els.statusBanner.className = 'status-banner' + (type ? ' ' + type : '');
+        els.statusMessage.textContent = msg;
       }
 
-      /* ------------------------------------------------------------------------
-         4. GITHUB PAGES CONTEXT AUTO-DETECTION
-         Resolves <owner>.github.io/<repo>/<subpath>/index.html
-         (Also supports ?repo=owner/repo&path=subpath for testing)
-         ------------------------------------------------------------------------ */
-      function detectGitHubPagesContext() {
-        const params = new URLSearchParams(window.location.search);
-        const paramRepo = (params.get('repo') || '').trim();
-        const paramPath = (params.get('path') || '').trim().replace(/^\/+|\/+$/g, '');
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastBox.textContent = msg;
+        els.toastBox.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toastBox.classList.remove('show'), 1800);
+      }
 
-        if (paramRepo && paramRepo.includes('/')) {
-          const [owner, repo] = paramRepo.split('/');
-          const pagesBaseUrl = `https://${owner}.github.io/${repo}${paramPath ? '/' + paramPath : ''}`;
-          return { detected: true, owner, repo, path: paramPath, pagesBaseUrl };
+      function copySnippet(text, btn) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          const oldLabel = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = oldLabel;
+            btn.classList.remove('copied');
+          }, 1400);
+          showToast('Snippet copied to clipboard');
+        } catch (_) {
+          showToast('Copy failed');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      /**
+       * Detect GitHub Pages context (defaults to devcheat.github.io/js when opened locally)
+       */
+      function getSiteContext() {
+        const host = window.location.hostname.toLowerCase();
+        const path = window.location.pathname;
+
+        if (host.endsWith('.github.io')) {
+          const owner = host.replace(/\.github\.io$/, '');
+          const clean = path.replace(/\/index\.html?$/i, '').replace(/^\/+|\/+$/g, '');
+          const parts = clean ? clean.split('/') : [];
+          const repo = parts[0] || `${owner}.github.io`;
+          const subPath = parts.slice(1).join('/');
+          const basePageUrl = `${window.location.origin}/${parts.length ? parts.join('/') + '/' : ''}`;
+          return { owner, repo, subPath, basePageUrl };
         }
 
-        const hostname = window.location.hostname.toLowerCase();
-        const pathname = window.location.pathname;
-
-        if (hostname.endsWith('.github.io')) {
-          const owner = hostname.replace(/\.github\.io$/, '');
-          const cleanDir = pathname.replace(/\/index\.html?$/i, '').replace(/^\/+|\/+$/g, '');
-          const segments = cleanDir ? cleanDir.split('/') : [];
-
-          if (segments.length >= 1) {
-            const repo = segments[0];
-            const dirPath = segments.slice(1).join('/');
-            const pagesBaseUrl = `${window.location.origin}/${segments.join('/')}`;
-            return { detected: true, owner, repo, path: dirPath, pagesBaseUrl };
-          }
-
-          return {
-            detected: true,
-            owner,
-            repo: `${owner}.github.io`,
-            path: '',
-            pagesBaseUrl: window.location.origin
-          };
-        }
-
-        return { detected: false, owner: '', repo: '', path: '', pagesBaseUrl: '' };
+        // Default target: https://devcheat.github.io/js/index.html
+        return {
+          owner: 'devcheat',
+          repo: 'js',
+          subPath: '',
+          basePageUrl: 'https://devcheat.github.io/js/'
+        };
       }
 
-      /* ------------------------------------------------------------------------
-         5. GITHUB API DISCOVERY + GITHUB PAGES .HTML FETCHER & CARD PARSER
-         1. Queries GitHub Contents API for sibling .md files next to index.html
-         2. Converts each sibling path (e.g. clone.md) to its GitHub Pages URL
-            (e.g. https://devcheat.github.io/git/clone.html)
-         3. Fetches the .html page and extracts its main content into cards
-         ------------------------------------------------------------------------ */
-      async function fetchContentsDirectory(owner, repo, path) {
-        const encodedPath = path
-          ? path.split('/').map(encodeURIComponent).join('/')
-          : '';
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;
-        const res = await fetch(apiUrl, {
-          headers: { Accept: 'application/vnd.github.v3+json' }
-        });
-        return { res, apiUrl };
-      }
+      /**
+       * Extract clean card sections from a Jekyll-rendered GitHub Pages .html document
+       */
+      function extractCardsFromHtml(htmlString, htmlFilename, pageUrl, colorOffset) {
+        const doc = new DOMParser().parseFromString(htmlString, 'text/html');
+        const root =
+          doc.querySelector('.markdown-body') ||
+          doc.querySelector('main') ||
+          doc.querySelector('article') ||
+          doc.body;
 
-      function enhanceCodeBlocks(containerEl) {
-        containerEl.querySelectorAll('pre').forEach((pre) => {
-          if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrap')) return;
-          const wrap = document.createElement('div');
+        if (!root) return [];
+
+        // Remove noise elements
+        root.querySelectorAll('script, style, nav, header, footer, .anchorjs-link').forEach((el) => el.remove());
+
+        // Wrap <pre> blocks with Copy buttons
+        root.querySelectorAll('pre').forEach((pre) => {
+          const wrap = doc.createElement('div');
           wrap.className = 'code-block-wrap';
-
-          const btn = document.createElement('button');
+          const btn = doc.createElement('button');
           btn.type = 'button';
           btn.className = 'copy-code-btn';
-          btn.title = 'Copy snippet';
           btn.textContent = 'Copy';
-
           pre.parentNode.insertBefore(wrap, pre);
           wrap.appendChild(btn);
           wrap.appendChild(pre);
         });
-      }
 
-      function parseGitHubPagesHtmlIntoCards(htmlText, mdEntry, pageUrl, colorStartIndex) {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlText, 'text/html');
+        // Wrap tables for horizontal overflow safety
+        root.querySelectorAll('table').forEach((table) => {
+          const wrap = doc.createElement('div');
+          wrap.className = 'table-wrap';
+          table.parentNode.insertBefore(wrap, table);
+          wrap.appendChild(table);
+        });
 
-        // Remove scripts, styles, navbars, and page footers from Jekyll/GitHub Pages output
-        doc.querySelectorAll('script, style, nav, header, footer').forEach((el) => el.remove());
+        const baseTitle = htmlFilename
+          .replace(/\.html$/i, '')
+          .replace(/^\d+[_-]/, '')
+          .replace(/[_-]/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
 
-        // Locate main Jekyll / GitHub Pages content container
-        const contentRoot =
-          doc.querySelector('.markdown-body') ||
-          doc.querySelector('main') ||
-          doc.querySelector('article') ||
-          doc.querySelector('.container-lg') ||
-          doc.body;
+        const h1 = root.querySelector('h1');
+        const pageTitle = h1 ? h1.textContent.trim() : baseTitle;
+        if (h1) h1.remove();
 
-        const htmlFileName = mdEntry.name.replace(/\.(md|markdown)$/i, '.html');
-        let pageTitle = formatTitleFromSlug(mdEntry.name);
-
-        // Extract top-level <h1> as the overall file title if present
-        const firstH1 = contentRoot.querySelector('h1');
-        if (firstH1) {
-          const h1Text = firstH1.textContent.trim();
-          if (h1Text) pageTitle = h1Text;
-          firstH1.remove();
-        }
-
-        // Split content into cards by <h2> headings (or keep as 1 card if no <h2> exists)
+        // Split by <h2> sections so each topic renders as an Eric Matthes-style card
         const sections = [];
         let currentTitle = pageTitle;
-        let currentBucket = document.createElement('div');
+        let currentNodes = [];
 
-        Array.from(contentRoot.childNodes).forEach((node) => {
-          if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'H2') {
-            if (currentBucket.innerHTML.trim()) {
-              sections.push({ title: currentTitle, container: currentBucket });
+        Array.from(root.childNodes).forEach((node) => {
+          if (node.nodeType === 1 && node.tagName === 'H2') {
+            if (currentNodes.length) {
+              sections.push({ title: currentTitle, nodes: currentNodes });
             }
             currentTitle = node.textContent.trim() || pageTitle;
-            currentBucket = document.createElement('div');
+            currentNodes = [];
           } else {
-            currentBucket.appendChild(node.cloneNode(true));
+            const hasContent =
+              (node.nodeType === 1 && node.textContent.trim().length > 0) ||
+              (node.nodeType === 3 && node.textContent.trim().length > 0);
+            if (hasContent) currentNodes.push(node);
           }
         });
 
-        if (currentBucket.innerHTML.trim()) {
-          sections.push({ title: currentTitle, container: currentBucket });
+        if (currentNodes.length) {
+          sections.push({ title: currentTitle, nodes: currentNodes });
         }
 
-        const generatedCards = [];
-        let idxOffset = 0;
+        return sections
+          .map((sec, idx) => {
+            const container = doc.createElement('div');
+            sec.nodes.forEach((n) => container.appendChild(n.cloneNode(true)));
+            const bodyHtml = container.innerHTML.trim();
+            if (!bodyHtml) return null;
 
-        sections.forEach((sec, idx) => {
-          enhanceCodeBlocks(sec.container);
-          const cleanHtml = sec.container.innerHTML.trim();
-          if (!cleanHtml) return;
-
-          const plainText = sec.container.textContent || '';
-          generatedCards.push({
-            id: `${htmlFileName}-${idx}`,
-            title: sec.title,
-            sourceFile: htmlFileName,
-            pageUrl,
-            html: cleanHtml,
-            searchText: `${sec.title} ${pageTitle} ${htmlFileName} ${plainText}`.toLowerCase(),
-            theme: CARD_THEMES[(colorStartIndex + idxOffset++) % CARD_THEMES.length]
-          });
-        });
-
-        return generatedCards;
-      }
-
-      async function loadGitHubPagesCheatsheet(context) {
-        const { owner, repo, path, pagesBaseUrl } = context;
-        state.owner = owner;
-        state.repo = repo;
-        state.path = path;
-        state.pagesBaseUrl = pagesBaseUrl;
-
-        const repoLabel = `${owner}/${repo}${path ? '/' + path : ''}`;
-        updateHeaderBranding(
-          `${formatTitleFromSlug(path || repo)} — Cheatsheet`,
-          `Hosted on ${pagesBaseUrl}`,
-          'GITHUB PAGES'
-        );
-
-        renderSkeletons(6);
-        setStatus('info', `Discovering sibling Markdown files in ${repoLabel}...`);
-
-        try {
-          const { res, apiUrl } = await fetchContentsDirectory(owner, repo, path);
-
-          if (!res.ok) {
-            if (res.status === 403) {
-              throw new Error('GitHub API rate limit exceeded (403). Please try again shortly.');
-            }
-            if (res.status === 404) {
-              throw new Error(`Directory not found on GitHub (404): ${repoLabel}`);
-            }
-            throw new Error(`GitHub API error (${res.status}): ${res.statusText}`);
-          }
-
-          const items = await res.json();
-          if (!Array.isArray(items)) {
-            throw new Error(`Expected a directory listing for ${repoLabel}.`);
-          }
-
-          // Find all sibling .md files (excluding README.md unless it's the only .md file)
-          const allMdFiles = items.filter(
-            (item) => item.type === 'file' && /\.(md|markdown)$/i.test(item.name)
-          );
-          const nonReadmeMd = allMdFiles.filter(
-            (item) => !/^readme\.(md|markdown)$/i.test(item.name)
-          );
-          const targetMdEntries = (nonReadmeMd.length > 0 ? nonReadmeMd : allMdFiles).sort((a, b) =>
-            a.name.localeCompare(b.name, undefined, { numeric: true })
-          );
-
-          if (targetMdEntries.length === 0) {
-            state.files = [];
-            state.cards = [];
-            renderFilePills();
-            renderCards();
-            setStatus('warning', `No sibling Markdown (.md) files found next to index.html in ${repoLabel}.`, apiUrl);
-            return;
-          }
-
-          setStatus('info', `Found ${targetMdEntries.length} sibling page(s). Loading HTML pages from ${pagesBaseUrl}...`);
-
-          // Fetch corresponding GitHub Pages .html URLs (e.g. https://devcheat.github.io/git/clone.html)
-          const pageResults = await Promise.all(
-            targetMdEntries.map(async (entry) => {
-              const htmlFileName = entry.name.replace(/\.(md|markdown)$/i, '.html');
-              const pageUrl = `${pagesBaseUrl.replace(/\/+$/, '')}/${encodeURIComponent(htmlFileName)}`;
-              const htmlRes = await fetch(pageUrl);
-              if (!htmlRes.ok) {
-                throw new Error(`Failed to load ${pageUrl} (HTTP ${htmlRes.status})`);
-              }
-              const htmlText = await htmlRes.text();
-              return {
-                mdName: entry.name,
-                htmlFile: htmlFileName,
-                pageUrl,
-                htmlText
-              };
-            })
-          );
-
-          state.files = pageResults.map((p) => ({
-            mdName: p.mdName,
-            htmlFile: p.htmlFile,
-            pageUrl: p.pageUrl
-          }));
-
-          const allCards = [];
-          pageResults.forEach((page) => {
-            const cards = parseGitHubPagesHtmlIntoCards(
-              page.htmlText,
-              { name: page.mdName },
-              page.pageUrl,
-              allCards.length
-            );
-            allCards.push(...cards);
-          });
-
-          state.cards = allCards;
-          state.activeFileFilter = 'ALL';
-
-          renderFilePills();
-          renderCards();
-          setStatus(
-            'success',
-            `Loaded ${allCards.length} section card(s) from ${pageResults.length} GitHub Pages file(s).`
-          );
-        } catch (err) {
-          console.error(err);
-          state.files = [];
-          state.cards = [];
-          renderFilePills();
-          renderCards();
-          setStatus('error', err.message);
-        }
-      }
-
-      /* ------------------------------------------------------------------------
-         6. UI RENDERING FUNCTIONS
-         ------------------------------------------------------------------------ */
-      function updateHeaderBranding(title, subtitle, badgeText) {
-        els.sheetTitleText.textContent = title;
-        els.sheetSubtitleText.textContent = subtitle;
-        els.sourceBadge.textContent = badgeText;
-      }
-
-      function setStatus(type, message, inspectUrl = '') {
-        els.statusBanner.className = 'status-banner';
-        if (type === 'warning') els.statusBanner.classList.add('warning');
-        if (type === 'error') els.statusBanner.classList.add('error');
-        if (type === 'success') els.statusBanner.classList.add('success');
-
-        els.statusMessage.innerHTML =
-          escapeHtml(message) +
-          (inspectUrl
-            ? ` <a href="${escapeHtml(inspectUrl)}" target="_blank" rel="noopener noreferrer" style="font-weight:600; text-decoration:underline; margin-left:6px;">Inspect API &rarr;</a>`
-            : '');
+            return {
+              title: sec.title,
+              sourceFile: htmlFilename,
+              pageUrl,
+              html: bodyHtml,
+              searchText: `${sec.title} ${pageTitle} ${htmlFilename} ${container.textContent}`.toLowerCase(),
+              theme: CARD_THEMES[(colorOffset + idx) % CARD_THEMES.length]
+            };
+          })
+          .filter(Boolean);
       }
 
       function renderSkeletons(count) {
@@ -1178,174 +1018,184 @@
       }
 
       function renderFilePills() {
-        if (!state.files.length) {
+        if (!state.pages.length) {
           els.filePills.innerHTML = '';
           return;
         }
-
-        const allActive = state.activeFileFilter === 'ALL' ? 'active' : '';
-        let html = `<button type="button" class="file-pill ${allActive}" data-file="ALL">All Pages (${state.files.length})</button>`;
-
-        state.files.forEach((f) => {
-          const isActive = state.activeFileFilter === f.htmlFile ? 'active' : '';
-          html += `<button type="button" class="file-pill ${isActive}" data-file="${escapeHtml(f.htmlFile)}">${escapeHtml(f.htmlFile)}</button>`;
+        let html = `<button type="button" class="file-pill ${state.activeFile === 'ALL' ? 'active' : ''}" data-file="ALL">All Pages (${state.pages.length})</button>`;
+        state.pages.forEach((p) => {
+          const active = state.activeFile === p.htmlName ? 'active' : '';
+          html += `<button type="button" class="file-pill ${active}" data-file="${escapeHtml(p.htmlName)}">${escapeHtml(p.htmlName)}</button>`;
         });
-
         els.filePills.innerHTML = html;
       }
 
       function renderCards() {
-        const query = state.searchQuery.trim().toLowerCase();
-        const fileFilter = state.activeFileFilter;
-
-        let visibleCount = 0;
-        const fragment = document.createDocumentFragment();
+        const q = state.query.trim().toLowerCase();
+        let visible = 0;
+        const frag = document.createDocumentFragment();
 
         state.cards.forEach((card) => {
-          const matchesFile = fileFilter === 'ALL' || card.sourceFile === fileFilter;
-          const matchesQuery = !query || card.searchText.includes(query);
-          const isVisible = matchesFile && matchesQuery;
-
-          if (isVisible) visibleCount++;
+          const matchFile = state.activeFile === 'ALL' || card.sourceFile === state.activeFile;
+          const matchQuery = !q || card.searchText.includes(q);
+          const show = matchFile && matchQuery;
+          if (show) visible++;
 
           const article = document.createElement('article');
-          article.className = `cheat-card ${card.theme}${isVisible ? '' : ' hidden-by-filter'}`;
+          article.className = `cheat-card ${card.theme}${show ? '' : ' hidden-by-filter'}`;
           article.innerHTML = `
             <header class="card-header">
               <h2 class="card-title">${escapeHtml(card.title)}</h2>
-              <a class="card-source-tag" href="${escapeHtml(card.pageUrl)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHtml(card.sourceFile)}">${escapeHtml(card.sourceFile)}</a>
+              <a class="card-source-tag" href="${escapeHtml(card.pageUrl)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHtml(card.htmlName)}">${escapeHtml(card.sourceFile)}</a>
             </header>
             <div class="card-body">${card.html}</div>
           `;
-          fragment.appendChild(article);
+          frag.appendChild(article);
         });
 
         els.cheatsheetColumns.innerHTML = '';
-        els.cheatsheetColumns.appendChild(fragment);
-
-        els.cardCounter.textContent = `${visibleCount} of ${state.cards.length} cards shown`;
-        els.emptyState.classList.toggle('visible', state.cards.length > 0 && visibleCount === 0);
+        els.cheatsheetColumns.appendChild(frag);
+        els.cardCounter.textContent = `${visible} of ${state.cards.length} cards shown`;
+        els.emptyState.classList.toggle('visible', state.cards.length > 0 && visible === 0);
       }
 
-      /* ------------------------------------------------------------------------
-         7. CLIPBOARD COPY & TOAST NOTIFICATION
-         ------------------------------------------------------------------------ */
-      let toastTimer = null;
-      function showToast(msg) {
-        els.toastBox.textContent = msg;
-        els.toastBox.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          els.toastBox.classList.remove('show');
-        }, 2000);
-      }
+      async function loadCheatsheet() {
+        const ctx = getSiteContext();
+        const titleLabel = ctx.subPath ? `${ctx.repo} / ${ctx.subPath}` : ctx.repo;
+        els.sheetTitleText.textContent = `${titleLabel.toUpperCase()} — Reference Sheet`;
+        els.sheetSubtitleText.textContent = `Hosted at ${ctx.basePageUrl}`;
+        els.sourceBadge.textContent = `${ctx.owner}/${ctx.repo}`;
 
-      function copyTextToClipboard(text, btnEl) {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
+        renderSkeletons(6);
+        setStatus('', `Querying GitHub API for Markdown pages in ${ctx.owner}/${ctx.repo}...`);
+
+        const encodedPath = ctx.subPath
+          ? ctx.subPath.split('/').map(encodeURIComponent).join('/')
+          : '';
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ctx.owner)}/${encodeURIComponent(ctx.repo)}/contents/${encodedPath}`;
 
         try {
-          document.execCommand('copy');
-          if (btnEl) {
-            const orig = btnEl.textContent;
-            btnEl.textContent = 'Copied!';
-            btnEl.classList.add('copied');
-            setTimeout(() => {
-              btnEl.textContent = orig;
-              btnEl.classList.remove('copied');
-            }, 1400);
+          const res = await fetch(apiUrl, {
+            headers: { Accept: 'application/vnd.github.v3+json' }
+          });
+
+          if (!res.ok) {
+            throw new Error(`GitHub API returned ${res.status} (${res.statusText})`);
           }
-          showToast('Code snippet copied to clipboard');
-        } catch (err) {
-          showToast('Unable to copy snippet');
-        } finally {
-          document.body.removeChild(textarea);
-        }
-      }
 
-      /* ------------------------------------------------------------------------
-         8. EVENT LISTENERS
-         ------------------------------------------------------------------------ */
-      function bindEvents() {
-        // Instant Search Filtering
-        els.searchInput.addEventListener('input', (e) => {
-          state.searchQuery = e.target.value;
-          els.clearSearchBtn.classList.toggle('visible', state.searchQuery.length > 0);
-          renderCards();
-        });
-
-        els.clearSearchBtn.addEventListener('click', () => {
-          state.searchQuery = '';
-          els.searchInput.value = '';
-          els.clearSearchBtn.classList.remove('visible');
-          renderCards();
-          els.searchInput.focus();
-        });
-
-        // Keyboard shortcut '/' to focus search
-        document.addEventListener('keydown', (e) => {
-          if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-            e.preventDefault();
-            els.searchInput.focus();
+          const items = await res.json();
+          if (!Array.isArray(items)) {
+            throw new Error('Expected a directory listing from GitHub API.');
           }
-        });
 
-        // File Pill Filtering
-        els.filePills.addEventListener('click', (e) => {
-          const pill = e.target.closest('.file-pill');
-          if (!pill) return;
-          state.activeFileFilter = pill.dataset.file;
+          // Map sibling .md files (excluding README.md) to their rendered GitHub Pages .html URLs
+          const pageTargets = items
+            .filter((item) => item.type === 'file' && /\.md$/i.test(item.name) && !/^readme\.md$/i.test(item.name))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+            .map((item) => {
+              const htmlName = item.name.replace(/\.md$/i, '.html');
+              return {
+                mdName: item.name,
+                htmlName,
+                pageUrl: `${ctx.basePageUrl}${encodeURIComponent(htmlName)}`
+              };
+            });
+
+          if (pageTargets.length === 0) {
+            setStatus('warning', `No sibling .md pages found in ${ctx.owner}/${ctx.repo}.`);
+            els.cheatsheetColumns.innerHTML = '';
+            return;
+          }
+
+          setStatus('', `Fetching ${pageTargets.length} rendered GitHub Pages (.html) files...`);
+
+          const fetchedPages = await Promise.all(
+            pageTargets.map(async (target) => {
+              try {
+                const pageRes = await fetch(target.pageUrl);
+                if (!pageRes.ok) return null;
+                const html = await pageRes.text();
+                return { ...target, html };
+              } catch (_) {
+                return null;
+              }
+            })
+          );
+
+          const validPages = fetchedPages.filter(Boolean);
+          if (validPages.length === 0) {
+            throw new Error(`Could not fetch rendered .html pages from ${ctx.basePageUrl}`);
+          }
+
+          state.pages = validPages;
+          let colorIdx = 0;
+          const allCards = [];
+
+          validPages.forEach((p) => {
+            const cards = extractCardsFromHtml(p.html, p.htmlName, p.pageUrl, colorIdx);
+            colorIdx += cards.length || 1;
+            allCards.push(...cards);
+          });
+
+          state.cards = allCards;
           renderFilePills();
           renderCards();
-        });
-
-        // Copy Code Button
-        els.cheatsheetColumns.addEventListener('click', (e) => {
-          const copyBtn = e.target.closest('.copy-code-btn');
-          if (!copyBtn) return;
-          const pre = copyBtn.parentElement.querySelector('pre');
-          if (pre) {
-            copyTextToClipboard(pre.innerText, copyBtn);
-          }
-        });
-
-        // Column Density Switcher
-        document.querySelectorAll('.col-switcher button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.col-switcher button').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.documentElement.style.setProperty('--col-count', btn.dataset.cols);
-          });
-        });
-
-        // Print / Save PDF
-        els.printBtn.addEventListener('click', () => {
-          window.print();
-        });
-      }
-
-      /* ------------------------------------------------------------------------
-         9. INITIALIZATION
-         ------------------------------------------------------------------------ */
-      function init() {
-        bindEvents();
-        const context = detectGitHubPagesContext();
-
-        if (context.detected) {
-          loadGitHubPagesCheatsheet(context);
-        } else {
-          setStatus(
-            'warning',
-            'This page is designed to be hosted on GitHub Pages (<owner>.github.io/<repo>/index.html) to auto-load sibling .html pages.'
-          );
+          setStatus('success', `Loaded ${allCards.length} cards from ${validPages.length} GitHub Pages (.html) files.`);
+        } catch (err) {
+          console.error(err);
+          els.cheatsheetColumns.innerHTML = '';
+          setStatus('error', err.message);
         }
       }
 
-      window.addEventListener('DOMContentLoaded', init);
+      // Event Listeners
+      els.searchInput.addEventListener('input', (e) => {
+        state.query = e.target.value;
+        els.clearSearchBtn.classList.toggle('visible', state.query.length > 0);
+        renderCards();
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.query = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.remove('visible');
+        renderCards();
+        els.searchInput.focus();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          els.searchInput.focus();
+        }
+      });
+
+      els.filePills.addEventListener('click', (e) => {
+        const pill = e.target.closest('.file-pill');
+        if (!pill) return;
+        state.activeFile = pill.dataset.file;
+        renderFilePills();
+        renderCards();
+      });
+
+      els.cheatsheetColumns.addEventListener('click', (e) => {
+        const btn = e.target.closest('.copy-code-btn');
+        if (!btn) return;
+        const pre = btn.parentElement.querySelector('pre');
+        if (pre) copySnippet(pre.innerText, btn);
+      });
+
+      document.querySelectorAll('.col-switcher button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.col-switcher button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.documentElement.style.setProperty('--col-count', btn.dataset.cols);
+        });
+      });
+
+      els.printBtn.addEventListener('click', () => window.print());
+
+      window.addEventListener('DOMContentLoaded', loadCheatsheet);
     })();
   </script>
 </body>
