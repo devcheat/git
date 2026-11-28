@@ -381,7 +381,8 @@
     var baseUrl = window.location.href.replace(/\/index\.html?$/i, '/');
     if (!baseUrl.endsWith('/')) baseUrl += '/';
 
-    let repoPath = window.location.host.replace(".github.io", "") + window.location.pathname.replace(/\/index\.html?$/i, '/');
+    let repoPath = let repoPath = window.location.host.replace(".github.io","")+ window.location.pathname;
+    //window.location.host.replace(".github.io", "") + window.location.pathname.replace(/\/index\.html?$/i, '/');
     if (!repoPath.endsWith('/')) repoPath += '/';
 
     const themes = ['theme-blue', 'theme-teal', 'theme-indigo', 'theme-emerald', 'theme-amber', 'theme-rose'];
