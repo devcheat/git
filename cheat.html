@@ -250,7 +250,7 @@
     }
 
     /* ==========================================================================
-       3. STATUS BANNER & DISCOVERED FILE PILLS
+       3. STATUS BANNER & DISCOVERED PAGE PILLS
        ========================================================================== */
     .status-strip {
       max-width: 1520px;
@@ -467,19 +467,19 @@
     .card-body a {
       color: #0284c7;
       text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
+      border-bottom: 1px dotted #0284c7;
     }
 
-    .card-source-tag:hover {
-      background: #1e293b;
-      color: #ffffff;
-      border-color: #1e293b;
+    .card-body a:hover {
+      border-bottom-style: solid;
     }
 
-    .card-body {
-      padding: 9px 11px 10px;
-      font-size: 0.79rem; /* ~12.6px dense reference typography */
+    .card-body blockquote {
+      border-left: 2.5px solid var(--card-accent);
+      background: #f8fafc;
+      padding: 4px 8px;
+      margin: 6px 0;
+      font-size: 0.75rem;
       color: var(--text-secondary);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     }
@@ -733,11 +733,11 @@
     <div class="header-inner">
       <div class="brand-group">
         <h1 class="sheet-title">
-          <span id="sheetTitleText">JavaScript — Reference Sheet</span>
+          <span id="sheetTitleText">Reference Cheatsheet</span>
           <span class="badge" id="sourceBadge">GITHUB PAGES</span>
         </h1>
         <p class="sheet-subtitle" id="sheetSubtitleText">
-          Multi-column developer cheatsheet generated from sibling Markdown pages
+          Auto-generated from sibling Markdown pages
         </p>
       </div>
 
@@ -783,7 +783,7 @@
        ======================================================================== -->
   <div class="status-strip">
     <div id="statusBanner" class="status-banner">
-      <span id="statusMessage">Discovering sibling Markdown pages...</span>
+      <span id="statusMessage">Discovering sibling pages...</span>
       <span id="cardCounter" style="font-weight: 600;"></span>
     </div>
     <div id="filePills" class="file-pills"></div>
@@ -817,6 +817,13 @@
         'theme-rose'
       ];
 
+      const state = {
+        pages: [],
+        cards: [],
+        activeFileFilter: 'ALL',
+        searchQuery: ''
+      };
+
       const els = {
         sheetTitleText: document.getElementById('sheetTitleText'),
         sheetSubtitleText: document.getElementById('sheetSubtitleText'),
@@ -833,13 +840,6 @@
         toastBox: document.getElementById('toastBox')
       };
 
-      const state = {
-        pages: [],
-        cards: [],
-        activeFile: 'ALL',
-        query: ''
-      };
-
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -849,157 +849,31 @@
           .replace(/'/g, '&#39;');
       }
 
-      function setStatus(type, msg) {
-        els.statusBanner.className = 'status-banner' + (type ? ' ' + type : '');
-        els.statusMessage.textContent = msg;
-      }
-
-      let toastTimer = null;
-      function showToast(msg) {
-        els.toastBox.textContent = msg;
-        els.toastBox.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => els.toastBox.classList.remove('show'), 1800);
-      }
-
-      function copySnippet(text, btn) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand('copy');
-          const oldLabel = btn.textContent;
-          btn.textContent = 'Copied!';
-          btn.classList.add('copied');
-          setTimeout(() => {
-            btn.textContent = oldLabel;
-            btn.classList.remove('copied');
-          }, 1400);
-          showToast('Snippet copied to clipboard');
-        } catch (_) {
-          showToast('Copy failed');
-        } finally {
-          document.body.removeChild(ta);
-        }
-      }
-
       /**
-       * Detect GitHub Pages context (defaults to devcheat.github.io/js when opened locally)
+       * Derives owner, repo, directory path, and base GitHub Pages URL strictly from window.location
        */
       function getSiteContext() {
-        const host = window.location.hostname.toLowerCase();
-        const path = window.location.pathname;
+        const { hostname, pathname, origin } = window.location;
+        const dirPath = pathname.replace(/\/[^/]*\.html?$/i, '').replace(/\/+$/, '');
+        const basePageUrl = `${origin}${dirPath}/`;
 
-        if (host.endsWith('.github.io')) {
-          const owner = host.replace(/\.github\.io$/, '');
-          const clean = path.replace(/\/index\.html?$/i, '').replace(/^\/+|\/+$/g, '');
-          const parts = clean ? clean.split('/') : [];
-          const repo = parts[0] || `${owner}.github.io`;
-          const subPath = parts.slice(1).join('/');
-          const basePageUrl = `${window.location.origin}/${parts.length ? parts.join('/') + '/' : ''}`;
-          return { owner, repo, subPath, basePageUrl };
+        if (hostname.toLowerCase().endsWith('.github.io')) {
+          const owner = hostname.replace(/\.github\.io$/i, '');
+          const segments = dirPath.replace(/^\/+/, '').split('/').filter(Boolean);
+          const repo = segments.length > 0 ? segments[0] : `${owner}.github.io`;
+          const subPath = segments.length > 1 ? segments.slice(1).join('/') : '';
+          return { valid: true, owner, repo, subPath, basePageUrl };
         }
 
-        // Default target: https://devcheat.github.io/js/index.html
-        return {
-          owner: 'devcheat',
-          repo: 'js',
-          subPath: '',
-          basePageUrl: 'https://devcheat.github.io/js/'
-        };
+        return { valid: false, owner: '', repo: '', subPath: '', basePageUrl };
       }
 
-      /**
-       * Extract clean card sections from a Jekyll-rendered GitHub Pages .html document
-       */
-      function extractCardsFromHtml(htmlString, htmlFilename, pageUrl, colorOffset) {
-        const doc = new DOMParser().parseFromString(htmlString, 'text/html');
-        const root =
-          doc.querySelector('.markdown-body') ||
-          doc.querySelector('main') ||
-          doc.querySelector('article') ||
-          doc.body;
-
-        if (!root) return [];
-
-        // Remove noise elements
-        root.querySelectorAll('script, style, nav, header, footer, .anchorjs-link').forEach((el) => el.remove());
-
-        // Wrap <pre> blocks with Copy buttons
-        root.querySelectorAll('pre').forEach((pre) => {
-          const wrap = doc.createElement('div');
-          wrap.className = 'code-block-wrap';
-          const btn = doc.createElement('button');
-          btn.type = 'button';
-          btn.className = 'copy-code-btn';
-          btn.textContent = 'Copy';
-          pre.parentNode.insertBefore(wrap, pre);
-          wrap.appendChild(btn);
-          wrap.appendChild(pre);
-        });
-
-        // Wrap tables for horizontal overflow safety
-        root.querySelectorAll('table').forEach((table) => {
-          const wrap = doc.createElement('div');
-          wrap.className = 'table-wrap';
-          table.parentNode.insertBefore(wrap, table);
-          wrap.appendChild(table);
-        });
-
-        const baseTitle = htmlFilename
-          .replace(/\.html$/i, '')
-          .replace(/^\d+[_-]/, '')
-          .replace(/[_-]/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-
-        const h1 = root.querySelector('h1');
-        const pageTitle = h1 ? h1.textContent.trim() : baseTitle;
-        if (h1) h1.remove();
-
-        // Split by <h2> sections so each topic renders as an Eric Matthes-style card
-        const sections = [];
-        let currentTitle = pageTitle;
-        let currentNodes = [];
-
-        Array.from(root.childNodes).forEach((node) => {
-          if (node.nodeType === 1 && node.tagName === 'H2') {
-            if (currentNodes.length) {
-              sections.push({ title: currentTitle, nodes: currentNodes });
-            }
-            currentTitle = node.textContent.trim() || pageTitle;
-            currentNodes = [];
-          } else {
-            const hasContent =
-              (node.nodeType === 1 && node.textContent.trim().length > 0) ||
-              (node.nodeType === 3 && node.textContent.trim().length > 0);
-            if (hasContent) currentNodes.push(node);
-          }
-        });
-
-        if (currentNodes.length) {
-          sections.push({ title: currentTitle, nodes: currentNodes });
-        }
-
-        return sections
-          .map((sec, idx) => {
-            const container = doc.createElement('div');
-            sec.nodes.forEach((n) => container.appendChild(n.cloneNode(true)));
-            const bodyHtml = container.innerHTML.trim();
-            if (!bodyHtml) return null;
-
-            return {
-              title: sec.title,
-              sourceFile: htmlFilename,
-              pageUrl,
-              html: bodyHtml,
-              searchText: `${sec.title} ${pageTitle} ${htmlFilename} ${container.textContent}`.toLowerCase(),
-              theme: CARD_THEMES[(colorOffset + idx) % CARD_THEMES.length]
-            };
-          })
-          .filter(Boolean);
+      function setStatus(type, message) {
+        els.statusBanner.className = 'status-banner';
+        if (type === 'warning') els.statusBanner.classList.add('warning');
+        if (type === 'error') els.statusBanner.classList.add('error');
+        if (type === 'success') els.statusBanner.classList.add('success');
+        els.statusMessage.textContent = message;
       }
 
       function renderSkeletons(count) {
@@ -1017,124 +891,211 @@
         els.cheatsheetColumns.innerHTML = html;
       }
 
+      /**
+       * Extracts clean card sections from a compiled GitHub Pages .html document
+       */
+      function parseHtmlPageIntoCards(htmlString, htmlFileName, pageUrl, startThemeIndex) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+
+        // Target Jekyll / GitHub Pages main content container if present
+        const root =
+          doc.querySelector('.markdown-body') ||
+          doc.querySelector('main') ||
+          doc.querySelector('article') ||
+          doc.body;
+
+        // Remove redundant top-level H1 if it matches the page title, and wrap <pre> blocks with Copy buttons
+        const firstH1 = root.querySelector('h1');
+        const pageTitle = firstH1
+          ? firstH1.textContent.trim()
+          : htmlFileName.replace(/\.html?$/i, '').replace(/[-_]/g, ' ');
+        if (firstH1) firstH1.remove();
+
+        root.querySelectorAll('pre').forEach((pre) => {
+          const wrap = doc.createElement('div');
+          wrap.className = 'code-block-wrap';
+          const btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-code-btn';
+          btn.title = 'Copy snippet';
+          btn.textContent = 'Copy';
+          pre.parentNode.insertBefore(wrap, pre);
+          wrap.appendChild(btn);
+          wrap.appendChild(pre);
+        });
+
+        // Split content into cards at each <h2> heading
+        const sections = [];
+        let currentTitle = pageTitle;
+        let currentNodes = [];
+
+        Array.from(root.childNodes).forEach((node) => {
+          if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'H2') {
+            if (currentNodes.length > 0) {
+              sections.push({ title: currentTitle, nodes: currentNodes });
+            }
+            currentTitle = node.textContent.trim();
+            currentNodes = [];
+          } else {
+            currentNodes.push(node);
+          }
+        });
+
+        if (currentNodes.length > 0) {
+          sections.push({ title: currentTitle, nodes: currentNodes });
+        }
+
+        const cards = [];
+        let themeIdx = startThemeIndex;
+
+        sections.forEach((sec, idx) => {
+          const container = doc.createElement('div');
+          sec.nodes.forEach((n) => container.appendChild(n.cloneNode(true)));
+          const bodyHtml = container.innerHTML.trim();
+          const plainText = container.textContent.trim();
+
+          if (bodyHtml && plainText) {
+            cards.push({
+              id: `${htmlFileName}-${idx}`,
+              title: sec.title,
+              sourceFile: htmlFileName,
+              pageUrl,
+              html: bodyHtml,
+              searchText: `${sec.title} ${pageTitle} ${htmlFileName} ${plainText}`.toLowerCase(),
+              theme: CARD_THEMES[themeIdx++ % CARD_THEMES.length]
+            });
+          }
+        });
+
+        return { cards, nextThemeIndex: themeIdx };
+      }
+
       function renderFilePills() {
         if (!state.pages.length) {
           els.filePills.innerHTML = '';
           return;
         }
-        let html = `<button type="button" class="file-pill ${state.activeFile === 'ALL' ? 'active' : ''}" data-file="ALL">All Pages (${state.pages.length})</button>`;
+
+        const allActive = state.activeFileFilter === 'ALL' ? 'active' : '';
+        let html = `<button type="button" class="file-pill ${allActive}" data-file="ALL">All Pages (${state.pages.length})</button>`;
+
         state.pages.forEach((p) => {
-          const active = state.activeFile === p.htmlName ? 'active' : '';
-          html += `<button type="button" class="file-pill ${active}" data-file="${escapeHtml(p.htmlName)}">${escapeHtml(p.htmlName)}</button>`;
+          const isActive = state.activeFileFilter === p.htmlName ? 'active' : '';
+          html += `<button type="button" class="file-pill ${isActive}" data-file="${escapeHtml(p.htmlName)}">${escapeHtml(p.htmlName)}</button>`;
         });
+
         els.filePills.innerHTML = html;
       }
 
       function renderCards() {
-        const q = state.query.trim().toLowerCase();
-        let visible = 0;
-        const frag = document.createDocumentFragment();
+        const query = state.searchQuery.trim().toLowerCase();
+        const fileFilter = state.activeFileFilter;
+
+        let visibleCount = 0;
+        const fragment = document.createDocumentFragment();
 
         state.cards.forEach((card) => {
-          const matchFile = state.activeFile === 'ALL' || card.sourceFile === state.activeFile;
-          const matchQuery = !q || card.searchText.includes(q);
-          const show = matchFile && matchQuery;
-          if (show) visible++;
+          const matchesFile = fileFilter === 'ALL' || card.sourceFile === fileFilter;
+          const matchesQuery = !query || card.searchText.includes(query);
+          const isVisible = matchesFile && matchesQuery;
+
+          if (isVisible) visibleCount++;
 
           const article = document.createElement('article');
-          article.className = `cheat-card ${card.theme}${show ? '' : ' hidden-by-filter'}`;
+          article.className = `cheat-card ${card.theme}${isVisible ? '' : ' hidden-by-filter'}`;
           article.innerHTML = `
             <header class="card-header">
               <h2 class="card-title">${escapeHtml(card.title)}</h2>
-              <a class="card-source-tag" href="${escapeHtml(card.pageUrl)}" target="_blank" rel="noopener noreferrer" title="Open ${escapeHtml(card.htmlName)}">${escapeHtml(card.sourceFile)}</a>
+              <a class="card-source-tag" href="${escapeHtml(card.pageUrl)}" title="Open ${escapeHtml(card.sourceFile)}" style="text-decoration:none;">${escapeHtml(card.sourceFile)}</a>
             </header>
             <div class="card-body">${card.html}</div>
           `;
-          frag.appendChild(article);
+          fragment.appendChild(article);
         });
 
         els.cheatsheetColumns.innerHTML = '';
-        els.cheatsheetColumns.appendChild(frag);
-        els.cardCounter.textContent = `${visible} of ${state.cards.length} cards shown`;
-        els.emptyState.classList.toggle('visible', state.cards.length > 0 && visible === 0);
+        els.cheatsheetColumns.appendChild(fragment);
+
+        els.cardCounter.textContent = `${visibleCount} of ${state.cards.length} cards shown`;
+        els.emptyState.classList.toggle('visible', state.cards.length > 0 && visibleCount === 0);
       }
 
-      async function loadCheatsheet() {
+      async function loadGitHubPagesCheatsheet() {
         const ctx = getSiteContext();
-        const titleLabel = ctx.subPath ? `${ctx.repo} / ${ctx.subPath}` : ctx.repo;
-        els.sheetTitleText.textContent = `${titleLabel.toUpperCase()} — Reference Sheet`;
-        els.sheetSubtitleText.textContent = `Hosted at ${ctx.basePageUrl}`;
+
+        if (!ctx.valid) {
+          els.cheatsheetColumns.innerHTML = '';
+          setStatus('warning', 'Host this index.html on GitHub Pages (*.github.io) to auto-discover sibling .md / .html pages.');
+          return;
+        }
+
+        const displayRepo = ctx.subPath ? `${ctx.repo} / ${ctx.subPath}` : ctx.repo;
+        els.sheetTitleText.textContent = `${displayRepo} — Reference Sheet`;
+        els.sheetSubtitleText.textContent = `${ctx.owner}.github.io`;
         els.sourceBadge.textContent = `${ctx.owner}/${ctx.repo}`;
 
         renderSkeletons(6);
-        setStatus('', `Querying GitHub API for Markdown pages in ${ctx.owner}/${ctx.repo}...`);
-
-        const encodedPath = ctx.subPath
-          ? ctx.subPath.split('/').map(encodeURIComponent).join('/')
-          : '';
-        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ctx.owner)}/${encodeURIComponent(ctx.repo)}/contents/${encodedPath}`;
+        setStatus('info', `Querying GitHub API for Markdown siblings in ${ctx.owner}/${ctx.repo}...`);
 
         try {
-          const res = await fetch(apiUrl, {
+          const encodedPath = ctx.subPath
+            ? ctx.subPath.split('/').map(encodeURIComponent).join('/')
+            : '';
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ctx.owner)}/${encodeURIComponent(ctx.repo)}/contents/${encodedPath}`;
+
+          const apiRes = await fetch(apiUrl, {
             headers: { Accept: 'application/vnd.github.v3+json' }
           });
 
-          if (!res.ok) {
-            throw new Error(`GitHub API returned ${res.status} (${res.statusText})`);
+          if (!apiRes.ok) {
+            throw new Error(`GitHub API returned HTTP ${apiRes.status}`);
           }
 
-          const items = await res.json();
+          const items = await apiRes.json();
           if (!Array.isArray(items)) {
-            throw new Error('Expected a directory listing from GitHub API.');
+            throw new Error('Unexpected GitHub API response format');
           }
 
-          // Map sibling .md files (excluding README.md) to their rendered GitHub Pages .html URLs
-          const pageTargets = items
-            .filter((item) => item.type === 'file' && /\.md$/i.test(item.name) && !/^readme\.md$/i.test(item.name))
-            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-            .map((item) => {
-              const htmlName = item.name.replace(/\.md$/i, '.html');
-              return {
-                mdName: item.name,
-                htmlName,
-                pageUrl: `${ctx.basePageUrl}${encodeURIComponent(htmlName)}`
-              };
-            });
+          // Find sibling .md files (excluding README.md) and map each .md -> .html on GitHub Pages
+          const mdFiles = items
+            .filter(
+              (item) =>
+                item.type === 'file' &&
+                /\.md$/i.test(item.name) &&
+                !/^readme\.md$/i.test(item.name)
+            )
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
-          if (pageTargets.length === 0) {
-            setStatus('warning', `No sibling .md pages found in ${ctx.owner}/${ctx.repo}.`);
+          if (mdFiles.length === 0) {
+            setStatus('warning', 'No sibling .md files found in this directory.');
             els.cheatsheetColumns.innerHTML = '';
             return;
           }
 
-          setStatus('', `Fetching ${pageTargets.length} rendered GitHub Pages (.html) files...`);
+          setStatus('info', `Fetching ${mdFiles.length} rendered .html page(s) from ${ctx.basePageUrl}...`);
 
           const fetchedPages = await Promise.all(
-            pageTargets.map(async (target) => {
-              try {
-                const pageRes = await fetch(target.pageUrl);
-                if (!pageRes.ok) return null;
-                const html = await pageRes.text();
-                return { ...target, html };
-              } catch (_) {
-                return null;
-              }
+            mdFiles.map(async (file) => {
+              const htmlName = file.name.replace(/\.md$/i, '.html');
+              const pageUrl = `${ctx.basePageUrl}${encodeURIComponent(htmlName)}`;
+              const res = await fetch(pageUrl);
+              if (!res.ok) return null;
+              const html = await res.text();
+              return { mdName: file.name, htmlName, pageUrl, html };
             })
           );
 
           const validPages = fetchedPages.filter(Boolean);
-          if (validPages.length === 0) {
-            throw new Error(`Could not fetch rendered .html pages from ${ctx.basePageUrl}`);
-          }
-
           state.pages = validPages;
-          let colorIdx = 0;
-          const allCards = [];
 
-          validPages.forEach((p) => {
-            const cards = extractCardsFromHtml(p.html, p.htmlName, p.pageUrl, colorIdx);
-            colorIdx += cards.length || 1;
-            allCards.push(...cards);
+          let allCards = [];
+          let themeIndex = 0;
+
+          validPages.forEach((page) => {
+            const parsed = parseHtmlPageIntoCards(page.html, page.htmlName, page.pageUrl, themeIndex);
+            allCards = allCards.concat(parsed.cards);
+            themeIndex = parsed.nextThemeIndex;
           });
 
           state.cards = allCards;
@@ -1144,58 +1105,103 @@
         } catch (err) {
           console.error(err);
           els.cheatsheetColumns.innerHTML = '';
-          setStatus('error', err.message);
+          setStatus('error', `Unable to load sibling pages: ${err.message}`);
         }
       }
 
-      // Event Listeners
-      els.searchInput.addEventListener('input', (e) => {
-        state.query = e.target.value;
-        els.clearSearchBtn.classList.toggle('visible', state.query.length > 0);
-        renderCards();
-      });
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastBox.textContent = msg;
+        els.toastBox.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBox.classList.remove('show');
+        }, 2000);
+      }
 
-      els.clearSearchBtn.addEventListener('click', () => {
-        state.query = '';
-        els.searchInput.value = '';
-        els.clearSearchBtn.classList.remove('visible');
-        renderCards();
-        els.searchInput.focus();
-      });
+      function copyTextToClipboard(text, btnEl) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
-          e.preventDefault();
-          els.searchInput.focus();
+        try {
+          document.execCommand('copy');
+          if (btnEl) {
+            const orig = btnEl.textContent;
+            btnEl.textContent = 'Copied!';
+            btnEl.classList.add('copied');
+            setTimeout(() => {
+              btnEl.textContent = orig;
+              btnEl.classList.remove('copied');
+            }, 1400);
+          }
+          showToast('Code snippet copied to clipboard');
+        } catch (_) {
+          showToast('Unable to copy snippet');
+        } finally {
+          document.body.removeChild(textarea);
         }
-      });
+      }
 
-      els.filePills.addEventListener('click', (e) => {
-        const pill = e.target.closest('.file-pill');
-        if (!pill) return;
-        state.activeFile = pill.dataset.file;
-        renderFilePills();
-        renderCards();
-      });
-
-      els.cheatsheetColumns.addEventListener('click', (e) => {
-        const btn = e.target.closest('.copy-code-btn');
-        if (!btn) return;
-        const pre = btn.parentElement.querySelector('pre');
-        if (pre) copySnippet(pre.innerText, btn);
-      });
-
-      document.querySelectorAll('.col-switcher button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.col-switcher button').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.documentElement.style.setProperty('--col-count', btn.dataset.cols);
+      function bindEvents() {
+        els.searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          els.clearSearchBtn.classList.toggle('visible', state.searchQuery.length > 0);
+          renderCards();
         });
+
+        els.clearSearchBtn.addEventListener('click', () => {
+          state.searchQuery = '';
+          els.searchInput.value = '';
+          els.clearSearchBtn.classList.remove('visible');
+          renderCards();
+          els.searchInput.focus();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            els.searchInput.focus();
+          }
+        });
+
+        els.filePills.addEventListener('click', (e) => {
+          const pill = e.target.closest('.file-pill');
+          if (!pill) return;
+          state.activeFileFilter = pill.dataset.file;
+          renderFilePills();
+          renderCards();
+        });
+
+        els.cheatsheetColumns.addEventListener('click', (e) => {
+          const copyBtn = e.target.closest('.copy-code-btn');
+          if (!copyBtn) return;
+          const pre = copyBtn.parentElement.querySelector('pre');
+          if (pre) {
+            copyTextToClipboard(pre.innerText, copyBtn);
+          }
+        });
+
+        document.querySelectorAll('.col-switcher button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.col-switcher button').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.documentElement.style.setProperty('--col-count', btn.dataset.cols);
+          });
+        });
+
+        els.printBtn.addEventListener('click', () => {
+          window.print();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        loadGitHubPagesCheatsheet();
       });
-
-      els.printBtn.addEventListener('click', () => window.print());
-
-      window.addEventListener('DOMContentLoaded', loadCheatsheet);
     })();
   </script>
 </body>
