@@ -61,7 +61,7 @@
     }
 
     /* ==========================================================================
-       2. TOP SHEET HEADER & TOOLBAR (Python Crash Course Sheet Header Style)
+       2. TOP SHEET HEADER & TOOLBAR
        ========================================================================== */
     .sheet-header {
       background: var(--header-bg);
@@ -126,62 +126,6 @@
       flex-wrap: wrap;
     }
 
-    /* Search Input */
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 9px;
-      width: 14px;
-      height: 14px;
-      color: #94a3b8;
-      pointer-events: none;
-    }
-
-    .search-input {
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      font-family: var(--font-sans);
-      font-size: 0.8rem;
-      padding: 6px 28px 6px 28px;
-      border-radius: var(--radius-md);
-      width: 210px;
-      transition: border-color 0.15s, width 0.2s;
-    }
-
-    .search-input::placeholder {
-      color: #64748b;
-    }
-
-    .search-input:focus {
-      outline: none;
-      border-color: var(--header-accent);
-      width: 250px;
-    }
-
-    .clear-search-btn {
-      position: absolute;
-      right: 6px;
-      background: none;
-      border: none;
-      color: #94a3b8;
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      padding: 2px 4px;
-      display: none;
-    }
-
-    .clear-search-btn.visible {
-      display: block;
-    }
-
-    /* Header Buttons & Select */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -202,12 +146,6 @@
     .btn:hover {
       background: #1e293b;
       border-color: #475569;
-      color: #ffffff;
-    }
-
-    .btn.active {
-      background: #0284c7;
-      border-color: #38bdf8;
       color: #ffffff;
     }
 
@@ -250,75 +188,49 @@
     }
 
     /* ==========================================================================
-       3. STATUS BANNER & DISCOVERED PAGE PILLS
+       3. NAVIGATION MENU BAR & MULTI-COLUMN FRAME CARDS
        ========================================================================== */
-    .status-strip {
+    .menu-strip {
       max-width: 1520px;
       margin: 10px auto 0;
       padding: 0 16px;
     }
 
-    .status-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 7px 12px;
-      border-radius: var(--radius-md);
-      font-size: 0.78rem;
-      background: #e0f2fe;
-      border: 1px solid #bae6fd;
-      color: #0369a1;
-    }
-
-    .status-banner.warning {
-      background: #fef3c7;
-      border-color: #fde68a;
-      color: #92400e;
-    }
-
-    .status-banner.error {
-      background: #fee2e2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
-
-    .status-banner.success {
-      background: #dcfce7;
-      border-color: #bbf7d0;
-      color: #166534;
-    }
-
-    .file-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 8px;
-    }
-
-    .file-pill {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
+    #menu-bar {
       background: #ffffff;
       border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 0.78rem;
       color: var(--text-secondary);
-      cursor: pointer;
+    }
+
+    #menu-bar ul.tab {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #menu-bar li.tablinks a {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      text-decoration: none;
       transition: all 0.12s;
     }
 
-    .file-pill:hover,
-    .file-pill.active {
+    #menu-bar li.tablinks a:hover {
       background: #1e293b;
       color: #ffffff;
       border-color: #1e293b;
     }
 
-    /* ==========================================================================
-       4. MULTI-COLUMN CHEATSHEET GRID (CSS Multi-Column Flow)
-       ========================================================================== */
     .main-container {
       max-width: 1520px;
       margin: 0 auto;
@@ -341,17 +253,8 @@
       .cheatsheet-columns {
         column-count: 1;
       }
-      .search-input {
-        width: 150px;
-      }
-      .search-input:focus {
-        width: 180px;
-      }
     }
 
-    /* ==========================================================================
-       5. CHEATSHEET SECTION CARDS (Eric Matthes Compact Card Style)
-       ========================================================================== */
     .cheat-card {
       break-inside: avoid;
       page-break-inside: avoid;
@@ -363,18 +266,8 @@
       margin-bottom: var(--col-gap);
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       overflow: hidden;
-      transition: box-shadow 0.15s ease, transform 0.15s ease;
     }
 
-    .cheat-card:hover {
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
-    }
-
-    .cheat-card.hidden-by-filter {
-      display: none;
-    }
-
-    /* Color Accent Themes cycled across cards */
     .theme-blue    { --card-accent: #2563eb; --card-tint: #eff6ff; --card-head-text: #1e40af; }
     .theme-teal    { --card-accent: #0d9488; --card-tint: #f0fdfa; --card-head-text: #115e59; }
     .theme-indigo  { --card-accent: #4f46e5; --card-tint: #eef2ff; --card-head-text: #3730a3; }
@@ -398,6 +291,11 @@
       color: var(--card-head-text);
       letter-spacing: -0.01em;
       line-height: 1.25;
+      text-decoration: none;
+    }
+
+    .card-title:hover {
+      text-decoration: underline;
     }
 
     .card-source-tag {
@@ -407,801 +305,142 @@
       color: var(--text-muted);
       background: rgba(255, 255, 255, 0.78);
       border: 1px solid rgba(148, 163, 184, 0.35);
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 3px;
       white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .card-body {
-      padding: 9px 11px 10px;
-      font-size: 0.79rem; /* ~12.6px dense reference typography */
-      color: var(--text-secondary);
-    }
-
-    /* Typography & Markdown Elements Inside Cards */
-    .card-body p {
-      margin-bottom: 6px;
-    }
-
-    .card-body p:last-child {
-      margin-bottom: 0;
-    }
-
-    .card-body h3 {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 9px 0 4px;
-      padding-bottom: 2px;
-      border-bottom: 1px dashed var(--border-subtle);
-    }
-
-    .card-body h3:first-child {
-      margin-top: 0;
-    }
-
-    .card-body h4 {
-      font-size: 0.74rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--text-muted);
-      margin: 7px 0 3px;
-    }
-
-    .card-body ul,
-    .card-body ol {
-      margin: 4px 0 7px 16px;
-    }
-
-    .card-body li {
-      margin-bottom: 2.5px;
-    }
-
-    .card-body strong {
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    .card-body a {
-      color: #0284c7;
       text-decoration: none;
-      border-bottom: 1px dotted #0284c7;
     }
 
-    .card-body a:hover {
-      border-bottom-style: solid;
-    }
-
-    .card-body blockquote {
-      border-left: 2.5px solid var(--card-accent);
-      background: #f8fafc;
-      padding: 4px 8px;
-      margin: 6px 0;
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    }
-
-    /* Inline Code */
-    .card-body code:not(pre code) {
-      font-family: var(--font-mono);
-      font-size: 0.73rem;
-      background: #f1f5f9;
-      color: #0f172a;
-      border: 1px solid #e2e8f0;
-      padding: 0.5px 4px;
-      border-radius: 3px;
-    }
-
-    /* Fenced Code Blocks */
-    .code-block-wrap {
-      position: relative;
-      margin: 6px 0 8px;
-      border: 1px solid #dce3ec;
-      border-radius: var(--radius-sm);
-      background: var(--bg-code);
-      overflow: hidden;
-    }
-
-    .code-block-wrap:last-child {
-      margin-bottom: 0;
-    }
-
-    .code-block-wrap pre {
-      margin: 0;
-      padding: 7px 9px;
-      overflow-x: auto;
-      font-family: var(--font-mono);
-      font-size: 0.72rem; /* ~11.5px crisp monospace */
-      line-height: 1.42;
-      color: #1e293b;
-      tab-size: 4;
-    }
-
-    .copy-code-btn {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      font-family: var(--font-sans);
-      font-size: 0.65rem;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 3px;
-      border: 1px solid #cbd5e1;
-      background: rgba(255, 255, 255, 0.9);
-      color: #475569;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.15s, background 0.15s, color 0.15s;
-    }
-
-    .code-block-wrap:hover .copy-code-btn,
-    .copy-code-btn:focus {
-      opacity: 1;
-    }
-
-    .copy-code-btn:hover {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
-    }
-
-    .copy-code-btn.copied {
-      background: #059669;
-      color: #ffffff;
-      border-color: #059669;
-      opacity: 1;
-    }
-
-    /* Lightweight Syntax Highlighting Tokens */
-    .tok-comment { color: #64748b; font-style: italic; }
-    .tok-string  { color: #047857; }
-    .tok-keyword { color: #1d4ed8; font-weight: 600; }
-    .tok-number  { color: #b45309; }
-    .tok-builtin { color: #6d28d9; }
-
-    /* Compact Markdown Tables */
-    .table-wrap {
-      overflow-x: auto;
-      margin: 6px 0;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-    }
-
-    .card-body table {
+    .card-frame-wrap {
       width: 100%;
-      border-collapse: collapse;
-      font-size: 0.73rem;
-    }
-
-    .card-body th {
-      background: #f1f5f9;
-      color: var(--text-primary);
-      font-weight: 600;
-      text-align: left;
-      padding: 4px 7px;
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    .card-body td {
-      padding: 4px 7px;
-      border-bottom: 1px solid #eef2f6;
-      vertical-align: top;
-    }
-
-    .card-body tr:last-child td {
-      border-bottom: none;
-    }
-
-    /* ==========================================================================
-       6. LOADING SKELETONS & EMPTY STATES
-       ========================================================================== */
-    .skeleton-card {
       background: #ffffff;
-      border: 1px solid var(--border-subtle);
-      border-top: 3.5px solid #cbd5e1;
-      border-radius: var(--radius-md);
-      padding: 12px;
-      margin-bottom: var(--col-gap);
-      break-inside: avoid;
     }
 
-    .skel-line {
-      height: 11px;
-      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.3s infinite;
-      border-radius: 3px;
-      margin-bottom: 8px;
-    }
-
-    .skel-line.title { height: 15px; width: 58%; margin-bottom: 12px; }
-    .skel-line.short { width: 42%; }
-    .skel-box { height: 64px; background: #f1f5f9; border-radius: 4px; margin-top: 6px; }
-
-    @keyframes shimmer {
-      0%   { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 48px 20px;
-      background: #ffffff;
-      border: 1px dashed var(--border-strong);
-      border-radius: var(--radius-lg);
-      color: var(--text-muted);
-      display: none;
-    }
-
-    .empty-state.visible {
+    .card-frame {
       display: block;
+      width: 100%;
+      height: 340px;
+      border: none;
+      background: #ffffff;
     }
 
-    /* Toast Message Box (Replaces alert()) */
-    .toast-box {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 0.78rem;
-      padding: 8px 14px;
-      border-radius: var(--radius-md);
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
-      z-index: 100;
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    .toast-box.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* ==========================================================================
-       7. PRINT / SAVE AS PDF STYLES (Preserves Multi-Column Sheet Layout)
-       ========================================================================== */
     @media print {
       @page {
         size: landscape;
         margin: 0.35in;
       }
-
-      body {
-        background: #ffffff !important;
-        color: #000000 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-
-      .sheet-header {
-        position: static;
-        box-shadow: none;
-        padding: 8px 12px;
-        margin-bottom: 8px;
-      }
-
       .toolbar,
-      .status-strip,
-      .copy-code-btn,
-      .toast-box {
+      .menu-strip {
         display: none !important;
       }
-
-      .main-container {
-        padding: 0;
-        max-width: 100%;
-      }
-
       .cheatsheet-columns {
         column-count: 3 !important;
-        column-gap: 10px !important;
-      }
-
-      .cheat-card {
-        box-shadow: none;
-        margin-bottom: 10px;
-        border-color: #cbd5e1;
-      }
-
-      .card-body {
-        font-size: 7.5pt;
-        line-height: 1.32;
-        padding: 6px 8px;
-      }
-
-      .code-block-wrap pre {
-        font-size: 6.8pt;
-        padding: 4px 6px;
-        white-space: pre-wrap;
-        word-break: break-word;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- ========================================================================
-       HEADER BAR
-       ======================================================================== -->
   <header class="sheet-header">
     <div class="header-inner">
       <div class="brand-group">
-        <h1 class="sheet-title">
-          <span id="sheetTitleText">Reference Cheatsheet</span>
-          <span class="badge" id="sourceBadge">GITHUB PAGES</span>
+        <h1 class="sheet-title" id="h1">
+          <span>Reference Cheatsheet</span>
+          <span class="badge">GITHUB PAGES</span>
         </h1>
-        <p class="sheet-subtitle" id="sheetSubtitleText">
-          Auto-generated from sibling Markdown pages
-        </p>
+        <p class="sheet-subtitle">Multi-column frame cards</p>
       </div>
 
       <div class="toolbar">
-        <!-- Instant Filter Search -->
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="text"
-            id="searchInput"
-            class="search-input"
-            placeholder="Filter cards & code ( / )..."
-            aria-label="Filter cheatsheet cards"
-          />
-          <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear filter">&times;</button>
-        </div>
-
-        <!-- Column Density Switcher -->
         <div class="col-switcher" title="Column layout density">
-          <button type="button" data-cols="2">2 Col</button>
-          <button type="button" data-cols="3" class="active">3 Col</button>
-          <button type="button" data-cols="4">4 Col</button>
+          <button type="button" data-cols="2" onclick="setCols(2, this)">2 Col</button>
+          <button type="button" data-cols="3" class="active" onclick="setCols(3, this)">3 Col</button>
+          <button type="button" data-cols="4" onclick="setCols(4, this)">4 Col</button>
         </div>
 
-        <!-- Print / Save PDF -->
-        <button type="button" id="printBtn" class="btn btn-primary" title="Print or Save as PDF">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polyline points="6 9 6 2 18 2 18 9"></polyline>
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-            <rect x="6" y="14" width="12" height="8"></rect>
-          </svg>
-          Print / PDF
-        </button>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print / PDF</button>
       </div>
     </div>
   </header>
 
-  <!-- ========================================================================
-       STATUS BANNER & DISCOVERED FILE PILLS
-       ======================================================================== -->
-  <div class="status-strip">
-    <div id="statusBanner" class="status-banner">
-      <span id="statusMessage">Discovering sibling pages...</span>
-      <span id="cardCounter" style="font-weight: 600;"></span>
-    </div>
-    <div id="filePills" class="file-pills"></div>
+  <div class="menu-strip">
+    <div id="menu-bar">Loading...</div>
   </div>
 
-  <!-- ========================================================================
-       MAIN MULTI-COLUMN CHEATSHEET CONTAINER
-       ======================================================================== -->
   <main class="main-container">
-    <div id="cheatsheetColumns" class="cheatsheet-columns"></div>
-
-    <div id="emptyState" class="empty-state">
-      <h3 style="margin-bottom: 6px; color: var(--text-primary);">No matching cheatsheet cards</h3>
-      <p style="font-size: 0.85rem;">Try clearing your search filter or selecting a different page pill above.</p>
-    </div>
+    <div id="cards-container" class="cheatsheet-columns"></div>
   </main>
 
-  <!-- Subtle notification toast -->
-  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
-
   <script>
-    (function () {
-      'use strict';
+    function setCols(cols, btn) {
+      document.querySelectorAll('.col-switcher button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.documentElement.style.setProperty('--col-count', cols);
+    }
 
-      const CARD_THEMES = [
-        'theme-blue',
-        'theme-teal',
-        'theme-indigo',
-        'theme-emerald',
-        'theme-amber',
-        'theme-rose'
-      ];
+    var baseUrl = window.location.href.replace(/\/index\.html?$/i, '/');
+    if (!baseUrl.endsWith('/')) baseUrl += '/';
 
-      const state = {
-        pages: [],
-        cards: [],
-        activeFileFilter: 'ALL',
-        searchQuery: ''
-      };
+    let repoPath = window.location.host.replace(".github.io", "") + window.location.pathname.replace(/\/index\.html?$/i, '/');
+    if (!repoPath.endsWith('/')) repoPath += '/';
 
-      const els = {
-        sheetTitleText: document.getElementById('sheetTitleText'),
-        sheetSubtitleText: document.getElementById('sheetSubtitleText'),
-        sourceBadge: document.getElementById('sourceBadge'),
-        searchInput: document.getElementById('searchInput'),
-        clearSearchBtn: document.getElementById('clearSearchBtn'),
-        printBtn: document.getElementById('printBtn'),
-        statusBanner: document.getElementById('statusBanner'),
-        statusMessage: document.getElementById('statusMessage'),
-        cardCounter: document.getElementById('cardCounter'),
-        filePills: document.getElementById('filePills'),
-        cheatsheetColumns: document.getElementById('cheatsheetColumns'),
-        emptyState: document.getElementById('emptyState'),
-        toastBox: document.getElementById('toastBox')
-      };
+    const themes = ['theme-blue', 'theme-teal', 'theme-indigo', 'theme-emerald', 'theme-amber', 'theme-rose'];
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
+    (async () => {
+      try {
+        const response = await fetch(`https://api.github.com/repos/${repoPath}git/trees/main?recursive=1`);
+        const data = await response.json();
 
-      /**
-       * Derives owner, repo, directory path, and base GitHub Pages URL strictly from window.location
-       */
-      function getSiteContext() {
-        const { hostname, pathname, origin } = window.location;
-        const dirPath = pathname.replace(/\/[^/]*\.html?$/i, '').replace(/\/+$/, '');
-        const basePageUrl = `${origin}${dirPath}/`;
-
-        if (hostname.toLowerCase().endsWith('.github.io')) {
-          const owner = hostname.replace(/\.github\.io$/i, '');
-          const segments = dirPath.replace(/^\/+/, '').split('/').filter(Boolean);
-          const repo = segments.length > 0 ? segments[0] : `${owner}.github.io`;
-          const subPath = segments.length > 1 ? segments.slice(1).join('/') : '';
-          return { valid: true, owner, repo, subPath, basePageUrl };
-        }
-
-        return { valid: false, owner: '', repo: '', subPath: '', basePageUrl };
-      }
-
-      function setStatus(type, message) {
-        els.statusBanner.className = 'status-banner';
-        if (type === 'warning') els.statusBanner.classList.add('warning');
-        if (type === 'error') els.statusBanner.classList.add('error');
-        if (type === 'success') els.statusBanner.classList.add('success');
-        els.statusMessage.textContent = message;
-      }
-
-      function renderSkeletons(count) {
-        let html = '';
-        for (let i = 0; i < count; i++) {
-          html += `
-            <div class="skeleton-card">
-              <div class="skel-line title"></div>
-              <div class="skel-line"></div>
-              <div class="skel-line short"></div>
-              <div class="skel-box"></div>
-            </div>
-          `;
-        }
-        els.cheatsheetColumns.innerHTML = html;
-      }
-
-      /**
-       * Extracts clean card sections from a compiled GitHub Pages .html document
-       */
-      function parseHtmlPageIntoCards(htmlString, htmlFileName, pageUrl, startThemeIndex) {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlString, 'text/html');
-
-        // Target Jekyll / GitHub Pages main content container if present
-        const root =
-          doc.querySelector('.markdown-body') ||
-          doc.querySelector('main') ||
-          doc.querySelector('article') ||
-          doc.body;
-
-        // Remove redundant top-level H1 if it matches the page title, and wrap <pre> blocks with Copy buttons
-        const firstH1 = root.querySelector('h1');
-        const pageTitle = firstH1
-          ? firstH1.textContent.trim()
-          : htmlFileName.replace(/\.html?$/i, '').replace(/[-_]/g, ' ');
-        if (firstH1) firstH1.remove();
-
-        root.querySelectorAll('pre').forEach((pre) => {
-          const wrap = doc.createElement('div');
-          wrap.className = 'code-block-wrap';
-          const btn = doc.createElement('button');
-          btn.type = 'button';
-          btn.className = 'copy-code-btn';
-          btn.title = 'Copy snippet';
-          btn.textContent = 'Copy';
-          pre.parentNode.insertBefore(wrap, pre);
-          wrap.appendChild(btn);
-          wrap.appendChild(pre);
-        });
-
-        // Split content into cards at each <h2> heading
-        const sections = [];
-        let currentTitle = pageTitle;
-        let currentNodes = [];
-
-        Array.from(root.childNodes).forEach((node) => {
-          if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'H2') {
-            if (currentNodes.length > 0) {
-              sections.push({ title: currentTitle, nodes: currentNodes });
-            }
-            currentTitle = node.textContent.trim();
-            currentNodes = [];
-          } else {
-            currentNodes.push(node);
-          }
-        });
-
-        if (currentNodes.length > 0) {
-          sections.push({ title: currentTitle, nodes: currentNodes });
-        }
-
-        const cards = [];
-        let themeIdx = startThemeIndex;
-
-        sections.forEach((sec, idx) => {
-          const container = doc.createElement('div');
-          sec.nodes.forEach((n) => container.appendChild(n.cloneNode(true)));
-          const bodyHtml = container.innerHTML.trim();
-          const plainText = container.textContent.trim();
-
-          if (bodyHtml && plainText) {
-            cards.push({
-              id: `${htmlFileName}-${idx}`,
-              title: sec.title,
-              sourceFile: htmlFileName,
-              pageUrl,
-              html: bodyHtml,
-              searchText: `${sec.title} ${pageTitle} ${htmlFileName} ${plainText}`.toLowerCase(),
-              theme: CARD_THEMES[themeIdx++ % CARD_THEMES.length]
-            });
-          }
-        });
-
-        return { cards, nextThemeIndex: themeIdx };
-      }
-
-      function renderFilePills() {
-        if (!state.pages.length) {
-          els.filePills.innerHTML = '';
+        if (!response.ok || !Array.isArray(data.tree)) {
+          document.getElementById('menu-bar').textContent = data.message
+            ? `GitHub API: ${data.message} (repoPath: ${repoPath})`
+            : 'Host this file on GitHub Pages (<owner>.github.io/<repo>/) to load sibling Markdown pages.';
           return;
         }
 
-        const allActive = state.activeFileFilter === 'ALL' ? 'active' : '';
-        let html = `<button type="button" class="file-pill ${allActive}" data-file="ALL">All Pages (${state.pages.length})</button>`;
+        let htmlString = '';
+        let cardsHtml = '';
+        let idx = 0;
 
-        state.pages.forEach((p) => {
-          const isActive = state.activeFileFilter === p.htmlName ? 'active' : '';
-          html += `<button type="button" class="file-pill ${isActive}" data-file="${escapeHtml(p.htmlName)}">${escapeHtml(p.htmlName)}</button>`;
-        });
+        for (let file of data.tree) {
+          if (file.path.endsWith(".md") == false)
+            continue;
 
-        els.filePills.innerHTML = html;
-      }
+          var actualpath = baseUrl + file.path;
+          var absoluteUrl = actualpath.replace(".md", "");
 
-      function renderCards() {
-        const query = state.searchQuery.trim().toLowerCase();
-        const fileFilter = state.activeFileFilter;
+          var fileName = file.path;
+          fileName = fileName.replace(".md", "");
+          var displayName = fileName.replace("/index", "");
+          displayName = displayName.replace("/index", "");
 
-        let visibleCount = 0;
-        const fragment = document.createDocumentFragment();
+          htmlString += `<li class="tablinks"><a href="${absoluteUrl}" target="_blank">${displayName}</a></li>`;
 
-        state.cards.forEach((card) => {
-          const matchesFile = fileFilter === 'ALL' || card.sourceFile === fileFilter;
-          const matchesQuery = !query || card.searchText.includes(query);
-          const isVisible = matchesFile && matchesQuery;
+          const themeClass = themes[idx % themes.length];
+          idx++;
 
-          if (isVisible) visibleCount++;
-
-          const article = document.createElement('article');
-          article.className = `cheat-card ${card.theme}${isVisible ? '' : ' hidden-by-filter'}`;
-          article.innerHTML = `
-            <header class="card-header">
-              <h2 class="card-title">${escapeHtml(card.title)}</h2>
-              <a class="card-source-tag" href="${escapeHtml(card.pageUrl)}" title="Open ${escapeHtml(card.sourceFile)}" style="text-decoration:none;">${escapeHtml(card.sourceFile)}</a>
-            </header>
-            <div class="card-body">${card.html}</div>
+          cardsHtml += `
+            <article class="cheat-card ${themeClass}">
+              <header class="card-header">
+                <a class="card-title" href="${absoluteUrl}" target="_blank">${displayName}</a>
+                <a class="card-source-tag" href="${absoluteUrl}" target="_blank">Open &nearr;</a>
+              </header>
+              <div class="card-frame-wrap">
+                <iframe class="card-frame" src="${absoluteUrl}" loading="lazy" title="${displayName}"></iframe>
+              </div>
+            </article>
           `;
-          fragment.appendChild(article);
-        });
-
-        els.cheatsheetColumns.innerHTML = '';
-        els.cheatsheetColumns.appendChild(fragment);
-
-        els.cardCounter.textContent = `${visibleCount} of ${state.cards.length} cards shown`;
-        els.emptyState.classList.toggle('visible', state.cards.length > 0 && visibleCount === 0);
-      }
-
-      async function loadGitHubPagesCheatsheet() {
-        const ctx = getSiteContext();
-
-        if (!ctx.valid) {
-          els.cheatsheetColumns.innerHTML = '';
-          setStatus('warning', 'Host this index.html on GitHub Pages (*.github.io) to auto-discover sibling .md / .html pages.');
-          return;
         }
 
-        const displayRepo = ctx.subPath ? `${ctx.repo} / ${ctx.subPath}` : ctx.repo;
-        els.sheetTitleText.textContent = `${displayRepo} — Reference Sheet`;
-        els.sheetSubtitleText.textContent = `${ctx.owner}.github.io`;
-        els.sourceBadge.textContent = `${ctx.owner}/${ctx.repo}`;
+        var result = '<ul class="tab">';
+        result += htmlString;
+        result += '</ul>';
 
-        renderSkeletons(6);
-        setStatus('info', `Querying GitHub API for Markdown siblings in ${ctx.owner}/${ctx.repo}...`);
-
-        try {
-          const encodedPath = ctx.subPath
-            ? ctx.subPath.split('/').map(encodeURIComponent).join('/')
-            : '';
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ctx.owner)}/${encodeURIComponent(ctx.repo)}/contents/${encodedPath}`;
-
-          const apiRes = await fetch(apiUrl, {
-            headers: { Accept: 'application/vnd.github.v3+json' }
-          });
-
-          if (!apiRes.ok) {
-            throw new Error(`GitHub API returned HTTP ${apiRes.status}`);
-          }
-
-          const items = await apiRes.json();
-          if (!Array.isArray(items)) {
-            throw new Error('Unexpected GitHub API response format');
-          }
-
-          // Find sibling .md files (excluding README.md) and map each .md -> .html on GitHub Pages
-          const mdFiles = items
-            .filter(
-              (item) =>
-                item.type === 'file' &&
-                /\.md$/i.test(item.name) &&
-                !/^readme\.md$/i.test(item.name)
-            )
-            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
-          if (mdFiles.length === 0) {
-            setStatus('warning', 'No sibling .md files found in this directory.');
-            els.cheatsheetColumns.innerHTML = '';
-            return;
-          }
-
-          setStatus('info', `Fetching ${mdFiles.length} rendered .html page(s) from ${ctx.basePageUrl}...`);
-
-          const fetchedPages = await Promise.all(
-            mdFiles.map(async (file) => {
-              const htmlName = file.name.replace(/\.md$/i, '.html');
-              const pageUrl = `${ctx.basePageUrl}${encodeURIComponent(htmlName)}`;
-              const res = await fetch(pageUrl);
-              if (!res.ok) return null;
-              const html = await res.text();
-              return { mdName: file.name, htmlName, pageUrl, html };
-            })
-          );
-
-          const validPages = fetchedPages.filter(Boolean);
-          state.pages = validPages;
-
-          let allCards = [];
-          let themeIndex = 0;
-
-          validPages.forEach((page) => {
-            const parsed = parseHtmlPageIntoCards(page.html, page.htmlName, page.pageUrl, themeIndex);
-            allCards = allCards.concat(parsed.cards);
-            themeIndex = parsed.nextThemeIndex;
-          });
-
-          state.cards = allCards;
-          renderFilePills();
-          renderCards();
-          setStatus('success', `Loaded ${allCards.length} cards from ${validPages.length} GitHub Pages (.html) files.`);
-        } catch (err) {
-          console.error(err);
-          els.cheatsheetColumns.innerHTML = '';
-          setStatus('error', `Unable to load sibling pages: ${err.message}`);
-        }
+        document.getElementById('menu-bar').innerHTML = result;
+        document.getElementById('cards-container').innerHTML = cardsHtml;
+      } catch (err) {
+        document.getElementById('menu-bar').textContent = `Unable to reach GitHub API: ${err.message}`;
       }
-
-      let toastTimer = null;
-      function showToast(msg) {
-        els.toastBox.textContent = msg;
-        els.toastBox.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          els.toastBox.classList.remove('show');
-        }, 2000);
-      }
-
-      function copyTextToClipboard(text, btnEl) {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        try {
-          document.execCommand('copy');
-          if (btnEl) {
-            const orig = btnEl.textContent;
-            btnEl.textContent = 'Copied!';
-            btnEl.classList.add('copied');
-            setTimeout(() => {
-              btnEl.textContent = orig;
-              btnEl.classList.remove('copied');
-            }, 1400);
-          }
-          showToast('Code snippet copied to clipboard');
-        } catch (_) {
-          showToast('Unable to copy snippet');
-        } finally {
-          document.body.removeChild(textarea);
-        }
-      }
-
-      function bindEvents() {
-        els.searchInput.addEventListener('input', (e) => {
-          state.searchQuery = e.target.value;
-          els.clearSearchBtn.classList.toggle('visible', state.searchQuery.length > 0);
-          renderCards();
-        });
-
-        els.clearSearchBtn.addEventListener('click', () => {
-          state.searchQuery = '';
-          els.searchInput.value = '';
-          els.clearSearchBtn.classList.remove('visible');
-          renderCards();
-          els.searchInput.focus();
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-            e.preventDefault();
-            els.searchInput.focus();
-          }
-        });
-
-        els.filePills.addEventListener('click', (e) => {
-          const pill = e.target.closest('.file-pill');
-          if (!pill) return;
-          state.activeFileFilter = pill.dataset.file;
-          renderFilePills();
-          renderCards();
-        });
-
-        els.cheatsheetColumns.addEventListener('click', (e) => {
-          const copyBtn = e.target.closest('.copy-code-btn');
-          if (!copyBtn) return;
-          const pre = copyBtn.parentElement.querySelector('pre');
-          if (pre) {
-            copyTextToClipboard(pre.innerText, copyBtn);
-          }
-        });
-
-        document.querySelectorAll('.col-switcher button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.col-switcher button').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.documentElement.style.setProperty('--col-count', btn.dataset.cols);
-          });
-        });
-
-        els.printBtn.addEventListener('click', () => {
-          window.print();
-        });
-      }
-
-      window.addEventListener('DOMContentLoaded', () => {
-        bindEvents();
-        loadGitHubPagesCheatsheet();
-      });
     })();
   </script>
 </body>
